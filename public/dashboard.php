@@ -11,7 +11,7 @@ $user = currentUser();
 
 if ($user['is_admin']) {
     include __DIR__ . '/../includes/header.php';
-    ?>
+?>
     <section class="card card-hero">
         <h1 class="card-title">Halo, <?= htmlspecialchars($user['name']) ?></h1>
         <p class="card-subtitle">Form absensi hanya ditampilkan untuk akun pengguna biasa. Silakan gunakan menu admin untuk mengelola kunjungan, ruangan, dan pengaturan lokasi.</p>
@@ -20,7 +20,7 @@ if ($user['is_admin']) {
             <a class="btn btn-secondary" href="<?= appUrl('admin/rooms.php') ?>">Atur Ruangan</a>
         </div>
     </section>
-    <?php
+<?php
     include __DIR__ . '/../includes/footer.php';
     return;
 }
@@ -109,7 +109,7 @@ include __DIR__ . '/../includes/header.php';
                     </li>
                     <li>
                         <span class="info-label" style="display: none">Koordinat Anda</span>
-                        <span class="info-value" id="current-coordinates" style="display: none">-</span>
+                        <span class="info-value" id="current-coordinates">-</span>
                     </li>
                     <li>
                         <span class="info-label" style="display: none">Jarak ke Gedung</span>
@@ -118,8 +118,7 @@ include __DIR__ . '/../includes/header.php';
                     <li id="form-notification-wrapper" class="<?= $initialNotificationMessage === '' ? 'hidden' : '' ?>">
                         <span
                             class="form-notification <?= $initialNotificationMessage !== '' ? 'is-visible form-notification--' . $initialNotificationType : '' ?>"
-                            id="form-notification"
-                        >
+                            id="form-notification">
                             <?= htmlspecialchars($initialNotificationMessage) ?>
                         </span>
                     </li>
@@ -138,8 +137,7 @@ include __DIR__ . '/../includes/header.php';
                     data-open-visits='<?= htmlspecialchars(json_encode($openVisits, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>'
                     data-buildings='<?= htmlspecialchars(json_encode($buildings, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>'
                     data-success-message="<?= htmlspecialchars($successMessage ?? '', ENT_QUOTES) ?>"
-                    data-error-message="<?= htmlspecialchars($errorMessage ?? '', ENT_QUOTES) ?>"
-                >
+                    data-error-message="<?= htmlspecialchars($errorMessage ?? '', ENT_QUOTES) ?>">
                     <input type="hidden" name="latitude" id="latitude-field">
                     <input type="hidden" name="longitude" id="longitude-field">
                     <input type="hidden" name="distance" id="distance-field">
@@ -162,8 +160,7 @@ include __DIR__ . '/../includes/header.php';
                                     id="building-select"
                                     data-required-input="1"
                                     required
-                                    onchange="window.location.href='<?= htmlspecialchars(appUrl('dashboard.php'), ENT_QUOTES) ?>?building_id=' + this.value;"
-                                >
+                                    onchange="window.location.href='<?= htmlspecialchars(appUrl('dashboard.php'), ENT_QUOTES) ?>?building_id=' + this.value;">
                                     <?php foreach ($buildings as $building): ?>
                                         <option value="<?= (int) $building['id'] ?>" <?= $selectedBuildingId === (int) $building['id'] ? 'selected' : '' ?>>
                                             <?= htmlspecialchars($building['name']) ?>
@@ -246,4 +243,3 @@ include __DIR__ . '/../includes/header.php';
 </section>
 
 <?php include __DIR__ . '/../includes/footer.php'; ?>
-

@@ -93,7 +93,7 @@ ON DUPLICATE KEY UPDATE `value` = VALUES(`value`);
 
 INSERT INTO `buildings` (`name`, `latitude`, `longitude`, `radius_in_meters`)
 VALUES
-    ('Gedung Arsip Teknik', -6.2000000, 106.8166660, 1000),
+    ('Gedung Arsip Teknik', -5.400166, 105.270477, 1000),
     ('Gedung Arsip Non Teknik', -6.2100000, 106.8266660, 1000)
 ON DUPLICATE KEY UPDATE
     `latitude` = VALUES(`latitude`),
