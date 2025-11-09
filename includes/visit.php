@@ -148,28 +148,29 @@ function getVisits(array $filters = []): array
     $params = [];
 
     if (!empty($filters['date_from'])) {
-        $conditions[] = 'DATE(check_in_at) >= :date_from';
-        $params['date_from'] = $filters['date_from'];
+        $conditions[] = 'DATE(check_in_at) >= ?';
+        $params[] = $filters['date_from'];
     }
 
     if (!empty($filters['date_to'])) {
-        $conditions[] = 'DATE(check_in_at) <= :date_to';
-        $params['date_to'] = $filters['date_to'];
+        $conditions[] = 'DATE(check_in_at) <= ?';
+        $params[] = $filters['date_to'];
     }
 
     if (!empty($filters['building_id'])) {
-        $conditions[] = 'building_id = :building_id';
-        $params['building_id'] = (int) $filters['building_id'];
+        $conditions[] = 'building_id = ?';
+        $params[] = (int) $filters['building_id'];
     }
 
     if (!empty($filters['room_id'])) {
-        $conditions[] = 'JSON_CONTAINS(rooms_json, CAST(:room_id AS JSON))';
-        $params['room_id'] = (int) $filters['room_id'];
+        $conditions[] = 'JSON_CONTAINS(rooms_json, JSON_ARRAY(?))';
+        $params[] = (int) $filters['room_id'];
     }
 
     if (!empty($filters['search'])) {
-        $conditions[] = '(full_name LIKE :search OR npk LIKE :search OR unit LIKE :search OR purpose LIKE :search)';
-        $params['search'] = '%' . $filters['search'] . '%';
+        $conditions[] = '(full_name LIKE ? OR npk LIKE ? OR unit LIKE ? OR purpose LIKE ?)';
+        $searchParam = '%' . $filters['search'] . '%';
+        $params = array_merge($params, [$searchParam, $searchParam, $searchParam, $searchParam]);
     }
 
     $sql = 'SELECT * FROM visits';
