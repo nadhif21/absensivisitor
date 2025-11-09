@@ -11,7 +11,8 @@ requireAuth();
 requireAdmin();
 
 $pdo = getPDO();
-$usersStmt = $pdo->query('SELECT id, full_name FROM users ORDER BY full_name ASC');
+$usersStmt = $pdo->prepare('SELECT id, full_name FROM users WHERE is_admin = 0 ORDER BY full_name ASC');
+$usersStmt->execute();
 $users = $usersStmt->fetchAll();
 
 $roomsGrouped = getRoomsGroupedByBuilding(false);
@@ -31,7 +32,7 @@ $validRooms = [];
 $status = 'checked_in';
 $checkInAt = date('Y-m-d\TH:i');
 $checkOutAt = '';
-$deviceId = '';
+$deviceId = 'manual-entry';
 $buildingId = 0;
 $checkInLatitude = '';
 $checkInLongitude = '';
@@ -48,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $status = $_POST['status'] === 'checked_out' ? 'checked_out' : 'checked_in';
     $checkInAt = $_POST['check_in_at'] ?? '';
     $checkOutAt = $_POST['check_out_at'] ?? '';
-    $deviceId = trim($_POST['device_id'] ?? '');
+    $deviceId = trim($_POST['device_id'] ?? 'manual-entry');
     $buildingId = isset($_POST['building_id']) ? (int) $_POST['building_id'] : 0;
     $checkInLatitude = $_POST['check_in_latitude'] !== '' ? (float) $_POST['check_in_latitude'] : null;
     $checkInLongitude = $_POST['check_in_longitude'] !== '' ? (float) $_POST['check_in_longitude'] : null;
@@ -66,10 +67,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $roomsNormalized = normalizeRoomsSelection(is_array($roomsSelected) ? $roomsSelected : []);
     if (!$roomsNormalized) {
         $errors[] = 'Pilih minimal satu ruangan.';
-    }
-
-    if ($deviceId === '') {
-        $errors[] = 'Isi device ID.';
     }
 
     $building = $buildingId > 0 ? findBuilding($buildingId) : null;
@@ -111,7 +108,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'check_out_longitude' => $status === 'checked_out' ? $checkOutLongitude : null,
                 'check_out_distance_m'=> null,
                 'check_out_at'        => $status === 'checked_out' && $checkOutAt ? (new DateTime($checkOutAt))->format('Y-m-d H:i:s') : null,
-                'device_id'           => $deviceId,
+                'device_id'           => $deviceId !== '' ? $deviceId : 'manual-entry',
             ]);
 
             header('Location: /admin/index.php?success=' . urlencode('Kunjungan manual berhasil ditambahkan.'));
@@ -179,13 +176,12 @@ include __DIR__ . '/../../includes/header.php';
     >
         <div class="form-grid">
             <label class="form-field">
-                <span>Pilih Pengguna</span>
-                <select name="user_id" required>
-                    <option value="">-- Pilih pengguna --</option>
+                <span style="display: none;">Pilih Pengguna</span>
+                <select name="user_id" required style="display: none;">
+        
                     <?php foreach ($users as $userItem): ?>
                         <option value="<?= (int) $userItem['id'] ?>" <?= isset($userId) && $userId === (int) $userItem['id'] ? 'selected' : '' ?>>
                             <?= htmlspecialchars($userItem['full_name']) ?>
-                        </option>
                     <?php endforeach; ?>
                 </select>
             </label>
@@ -244,10 +240,6 @@ include __DIR__ . '/../../includes/header.php';
 
         <div class="form-grid two-columns">
             <label class="form-field">
-                <span>Device ID</span>
-                <input type="text" name="device_id" value="<?= htmlspecialchars($deviceId ?? '') ?>" required>
-            </label>
-            <label class="form-field">
                 <span>Status</span>
                 <select name="status">
                     <option value="checked_in" <?= ($status ?? '') === 'checked_in' ? 'selected' : '' ?>>Check-in</option>
@@ -267,7 +259,7 @@ include __DIR__ . '/../../includes/header.php';
             </label>
         </div>
 
-        <div class="form-grid two-columns">
+        <div class="form-grid two-columns" style="display: none;">
             <label class="form-field">
                 <span>Latitude Check-in</span>
                 <input type="number" step="0.000001" name="check_in_latitude" value="<?= htmlspecialchars((string) ($checkInLatitude ?? '')) ?>">

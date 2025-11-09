@@ -109,7 +109,7 @@ include __DIR__ . '/../includes/header.php';
                     </li>
                     <li>
                         <span class="info-label" style="display: none">Koordinat Anda</span>
-                        <span class="info-value" id="current-coordinates" >-</span>
+                        <span class="info-value" id="current-coordinates" style="display: none">-</span>
                     </li>
                     <li>
                         <span class="info-label" style="display: none">Jarak ke Gedung</span>
