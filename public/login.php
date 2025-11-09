@@ -40,8 +40,7 @@ include __DIR__ . '/../includes/header.php';
 ?>
 
 <section class="card card-auth">
-    <h1 class="card-title">Masuk</h1>
-    <p class="card-subtitle">Gunakan akun yang telah terdaftar untuk melanjutkan.</p>
+    <h1 class="card-title">Absensi Visitor</h1>
 
     <?php if ($errors): ?>
         <div class="alert alert-error">
@@ -60,11 +59,8 @@ include __DIR__ . '/../includes/header.php';
         <label class="form-field">
             <input type="password" name="password" value="password123" required style="display: none;">
         </label>
-        <button type="submit" class="btn btn-primary btn-full">Masuk</button>
+        <button type="submit" class="btn btn-primary btn-full">Lanjutkan</button>
     </form>
-    <p class="note">Butuh bantuan? Hubungi admin untuk membuat atau mereset akun Anda.</p>
 </section>
-
-<?php include __DIR__ . '/../includes/footer.php'; ?>
 
 

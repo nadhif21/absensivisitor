@@ -65,7 +65,7 @@ include __DIR__ . '/../../includes/header.php';
                     <option value="">Semua</option>
                     <?php foreach ($rooms as $room): ?>
                         <option value="<?= (int) $room['id'] ?>" <?= $filters['room_id'] === (int) $room['id'] ? 'selected' : '' ?>>
-                            <?= htmlspecialchars($room['name']) ?>
+                            <?= htmlspecialchars(($room['building_name'] ?? '-') . ' — ' . $room['name']) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>

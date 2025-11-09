@@ -72,8 +72,15 @@ function handleCheckIn(array $user, int $buildingId, float $latitude, float $lon
     $rooms = normalizeRoomsSelection($roomsSelected);
 
     if (!$rooms) {
-        redirectsWithError('Pilihan ruangan tidak valid.');
+        redirectsWithError('Pilih minimal satu ruangan yang akan dikunjungi.');
     }
+
+    $validRooms = findRoomsByIds($rooms, (int) $building['id'], true);
+    if (count($validRooms) !== count($rooms)) {
+        redirectsWithError('Pilihan ruangan tidak valid untuk gedung yang dipilih.');
+    }
+
+    $roomIds = array_map(static fn ($room) => (int) $room['id'], $validRooms);
 
     try {
         createVisit([
@@ -83,7 +90,7 @@ function handleCheckIn(array $user, int $buildingId, float $latitude, float $lon
             'npk'                 => $npk,
             'unit'                => $unit,
             'purpose'             => $purpose,
-            'rooms'               => $rooms,
+            'rooms'               => $roomIds,
             'check_in_latitude'   => $latitude,
             'check_in_longitude'  => $longitude,
             'check_in_distance_m' => $distance,
