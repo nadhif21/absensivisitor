@@ -413,6 +413,21 @@ main.container {
     gap: 1.2rem;
 }
 
+.form-grid.three-columns {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.form-grid.room-selection-grid {
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+    align-items: stretch;
+}
+
+@media (max-width: 960px) {
+    .form-grid.room-selection-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 .form-grid.two-columns {
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 }
@@ -470,6 +485,16 @@ main.container {
     display: flex;
     flex-direction: column;
     gap: 0.65rem;
+}
+
+.rooms-field {
+    height: 100%;
+}
+
+.rooms-field .checkbox-list {
+    height: 100%;
+    overflow: auto;
+    padding-right: 0.25rem;
 }
 
 .checkbox-item {

@@ -173,17 +173,7 @@ include __DIR__ . '/../../includes/header.php';
         }, $roomsGrouped), JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>'
         data-selected-rooms='<?= htmlspecialchars(json_encode(array_map('intval', $roomsSelected)), ENT_QUOTES) ?>'
     >
-        <div class="form-grid">
-            <label class="form-field">
-                <span style="display: none;">Pilih Pengguna</span>
-                <select name="user_id" required style="display: none;">
-        
-                    <?php foreach ($users as $userItem): ?>
-                        <option value="<?= (int) $userItem['id'] ?>" <?= isset($userId) && $userId === (int) $userItem['id'] ? 'selected' : '' ?>>
-                            <?= htmlspecialchars($userItem['full_name']) ?>
-                    <?php endforeach; ?>
-                </select>
-            </label>
+        <div class="form-grid three-columns">
             <label class="form-field">
                 <span>Nama Lengkap</span>
                 <input type="text" name="full_name" value="<?= htmlspecialchars($fullName ?? '') ?>" required>
@@ -196,10 +186,9 @@ include __DIR__ . '/../../includes/header.php';
                 <span>Unit Kerja</span>
                 <input type="text" name="unit" value="<?= htmlspecialchars($unit ?? '') ?>" required>
             </label>
-            <label class="form-field full-width">
-                <span>Keperluan</span>
-                <textarea name="purpose" rows="2" required><?= htmlspecialchars($purpose ?? '') ?></textarea>
-            </label>
+        </div>
+
+        <div class="form-grid room-selection-grid">
             <label class="form-field">
                 <span>Gedung</span>
                 <?php if (!$buildings): ?>
@@ -215,7 +204,7 @@ include __DIR__ . '/../../includes/header.php';
                     </select>
                 <?php endif; ?>
             </label>
-            <div class="form-field full-width" data-rooms-wrapper>
+            <div class="form-field rooms-field" data-rooms-wrapper>
                 <span>Ruangan</span>
                 <div class="checkbox-list" data-rooms-container>
                     <?php if (!$rooms): ?>
@@ -236,6 +225,11 @@ include __DIR__ . '/../../includes/header.php';
                 </div>
             </div>
         </div>
+
+        <label class="form-field">
+            <span>Keperluan</span>
+            <textarea name="purpose" rows="2" required><?= htmlspecialchars($purpose ?? '') ?></textarea>
+        </label>
 
         <div class="form-grid two-columns">
             <label class="form-field">
@@ -276,6 +270,16 @@ include __DIR__ . '/../../includes/header.php';
                 <input type="number" step="0.000001" name="check_out_longitude" value="<?= htmlspecialchars((string) ($checkOutLongitude ?? '')) ?>">
             </label>
         </div>
+        <label class="form-field">
+                <span style="display: none;">Pilih Pengguna</span>
+                <select name="user_id" required style="display: none;">
+        
+                    <?php foreach ($users as $userItem): ?>
+                        <option value="<?= (int) $userItem['id'] ?>" <?= isset($userId) && $userId === (int) $userItem['id'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($userItem['full_name']) ?>
+                    <?php endforeach; ?>
+                </select>
+            </label>
 
         <div class="form-actions">
             <button type="submit" class="btn btn-primary">Simpan Kunjungan</button>

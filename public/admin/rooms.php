@@ -183,8 +183,8 @@ include __DIR__ . '/../../includes/header.php';
         <table class="table">
             <thead>
             <tr>
-                <th>Nama</th>
                 <th>Gedung</th>
+                <th>Nama</th>
                 <th>Deskripsi</th>
                 <th>Status</th>
                 <th>Dibuat</th>
@@ -199,8 +199,8 @@ include __DIR__ . '/../../includes/header.php';
             <?php else: ?>
                 <?php foreach ($rooms as $room): ?>
                     <tr>
-                        <td><?= htmlspecialchars($room['name']) ?></td>
                         <td><?= htmlspecialchars($room['building_name'] ?? '-') ?></td>
+                        <td><?= htmlspecialchars($room['name']) ?></td>
                         <td><?= htmlspecialchars($room['description'] ?? '-') ?></td>
                         <td>
                             <span class="badge <?= $room['is_active'] ? 'badge-success' : 'badge-danger' ?>">
