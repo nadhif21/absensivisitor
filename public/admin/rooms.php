@@ -40,8 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors[] = 'Pilih gedung untuk ruangan ini.';
             } else {
                 createRoom($building['id'], $name, $description !== '' ? $description : null, $isActive);
-                header('Location: /admin/rooms.php?building_id=' . $building['id'] . '&success=' . urlencode('Ruangan berhasil ditambahkan.'));
-                exit;
+                redirectTo('admin/rooms.php?building_id=' . $building['id'] . '&success=' . urlencode('Ruangan berhasil ditambahkan.'));
             }
         } elseif ($action === 'update' && $id > 0) {
             if ($name === '') {
@@ -50,8 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors[] = 'Pilih gedung untuk ruangan ini.';
             } else {
                 updateRoom($id, $building['id'], $name, $description !== '' ? $description : null, $isActive);
-                header('Location: /admin/rooms.php?building_id=' . $building['id'] . '&success=' . urlencode('Ruangan berhasil diperbarui.'));
-                exit;
+                redirectTo('admin/rooms.php?building_id=' . $building['id'] . '&success=' . urlencode('Ruangan berhasil diperbarui.'));
             }
         } elseif ($action === 'delete' && $id > 0) {
             $room = findRoom($id);
@@ -59,12 +57,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $selectedBuildingId = (int) $room['building_id'];
             }
             deleteRoom($id);
-            header('Location: /admin/rooms.php?building_id=' . ($selectedBuildingId ?: 0) . '&success=' . urlencode('Ruangan berhasil dihapus.'));
-            exit;
+            redirectTo('admin/rooms.php?building_id=' . ($selectedBuildingId ?: 0) . '&success=' . urlencode('Ruangan berhasil dihapus.'));
         }
     } catch (Throwable $throwable) {
-        header('Location: /admin/rooms.php?building_id=' . ($selectedBuildingId ?: 0) . '&error=' . urlencode('Terjadi kesalahan saat memproses data ruangan.'));
-        exit;
+        redirectTo('admin/rooms.php?building_id=' . ($selectedBuildingId ?: 0) . '&error=' . urlencode('Terjadi kesalahan saat memproses data ruangan.'));
     }
 }
 
@@ -112,7 +108,7 @@ include __DIR__ . '/../../includes/header.php';
             <?php endif; ?>
             <span class="badge">Total: <?= count($rooms) ?></span>
             <?php if ($roomToEdit): ?>
-                <a href="/admin/rooms.php?building_id=<?= $selectedBuildingId ?: 0 ?>" class="btn btn-secondary">Tambah Baru</a>
+                <a href="<?= appUrl('admin/rooms.php?building_id=' . ($selectedBuildingId ?: 0)) ?>" class="btn btn-secondary">Tambah Baru</a>
             <?php endif; ?>
         </div>
     </div>
@@ -213,8 +209,8 @@ include __DIR__ . '/../../includes/header.php';
                         </td>
                         <td><?= (new DateTime($room['created_at']))->format('d M Y H:i') ?></td>
                         <td class="table-actions">
-                            <a class="btn btn-secondary btn-sm" href="/admin/rooms.php?edit=<?= (int) $room['id'] ?>">Edit</a>
-                            <form method="post" action="/admin/rooms.php" class="inline-form" onsubmit="return confirm('Hapus ruangan ini?');">
+                            <a class="btn btn-secondary btn-sm" href="<?= appUrl('admin/rooms.php?edit=' . (int) $room['id']) ?>">Edit</a>
+                            <form method="post" action="<?= appUrl('admin/rooms.php') ?>" class="inline-form" onsubmit="return confirm('Hapus ruangan ini?');">
                                 <input type="hidden" name="action" value="delete">
                                 <input type="hidden" name="id" value="<?= (int) $room['id'] ?>">
                                 <button type="submit" class="btn btn-secondary btn-sm">Hapus</button>

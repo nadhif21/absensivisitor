@@ -16,8 +16,8 @@ if ($user['is_admin']) {
         <h1 class="card-title">Halo, <?= htmlspecialchars($user['name']) ?></h1>
         <p class="card-subtitle">Form absensi hanya ditampilkan untuk akun pengguna biasa. Silakan gunakan menu admin untuk mengelola kunjungan, ruangan, dan pengaturan lokasi.</p>
         <div class="card-actions">
-            <a class="btn btn-primary" href="/admin/index.php">Buka Panel Admin</a>
-            <a class="btn btn-secondary" href="/admin/rooms.php">Atur Ruangan</a>
+            <a class="btn btn-primary" href="<?= appUrl('admin/index.php') ?>">Buka Panel Admin</a>
+            <a class="btn btn-secondary" href="<?= appUrl('admin/rooms.php') ?>">Atur Ruangan</a>
         </div>
     </section>
     <?php
@@ -131,7 +131,7 @@ include __DIR__ . '/../includes/header.php';
                 <form
                     id="attendance-form"
                     method="post"
-                    action="/submit_attendance.php"
+                    action="<?= appUrl('submit_attendance.php') ?>"
                     class="form"
                     data-has-rooms="<?= $rooms ? '1' : '0' ?>"
                     data-has-open="<?= $hasOpenVisit ? '1' : '0' ?>"
@@ -162,7 +162,7 @@ include __DIR__ . '/../includes/header.php';
                                     id="building-select"
                                     data-required-input="1"
                                     required
-                                    onchange="window.location.href='<?= htmlspecialchars(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)) ?>?building_id=' + this.value;"
+                                    onchange="window.location.href='<?= htmlspecialchars(appUrl('dashboard.php'), ENT_QUOTES) ?>?building_id=' + this.value;"
                                 >
                                     <?php foreach ($buildings as $building): ?>
                                         <option value="<?= (int) $building['id'] ?>" <?= $selectedBuildingId === (int) $building['id'] ? 'selected' : '' ?>>

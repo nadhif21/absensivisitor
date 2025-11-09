@@ -8,7 +8,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     logout();
 }
 
-header('Location: /login.php');
-exit;
+redirectTo('login.php');
 
 

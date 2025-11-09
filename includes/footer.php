@@ -3,7 +3,7 @@
         <div class="container">
         </div>
     </footer>
-    <script src="/assets/js/attendance.js" defer></script>
+    <script src="<?= assetUrl('js/attendance.js') ?>" defer></script>
 </body>
 </html>
 

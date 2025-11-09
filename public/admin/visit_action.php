@@ -9,8 +9,7 @@ requireAuth();
 requireAdmin();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: /admin/index.php');
-    exit;
+    redirectTo('admin/index.php');
 }
 
 $action = $_POST['action'] ?? '';
@@ -55,8 +54,7 @@ redirectWithMessage('Aksi tidak dikenal.', true);
 function redirectWithMessage(string $message, bool $isError = false): void
 {
     $param = $isError ? 'error' : 'success';
-    header('Location: /admin/index.php?' . $param . '=' . urlencode($message));
-    exit;
+    redirectTo('admin/index.php?' . $param . '=' . urlencode($message));
 }
 
 

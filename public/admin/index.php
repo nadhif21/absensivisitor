@@ -43,7 +43,7 @@ include __DIR__ . '/../../includes/header.php';
         </div>
         <div class="card-actions">
             <span class="badge">Data: <?= count($visits) ?></span>
-            <a class="btn btn-secondary" href="/admin/manual_visit.php">Absen Manual</a>
+            <a class="btn btn-secondary" href="<?= appUrl('admin/manual_visit.php') ?>">Absen Manual</a>
         </div>
     </div>
 </section>
@@ -88,7 +88,7 @@ include __DIR__ . '/../../includes/header.php';
         </div>
         <div class="filter-actions">
             <button type="submit" class="btn btn-primary">Terapkan Filter</button>
-            <a class="btn btn-secondary" href="/admin/index.php">Reset</a>
+            <a class="btn btn-secondary" href="<?= appUrl('admin/index.php') ?>">Reset</a>
         </div>
     </form>
 
@@ -153,13 +153,13 @@ include __DIR__ . '/../../includes/header.php';
                         <td><?= htmlspecialchars($visit['device_id']) ?></td>
                         <td class="table-actions">
                             <?php if ($visit['status'] === 'checked_in'): ?>
-                                <form method="post" action="/admin/visit_action.php" class="inline-form" onsubmit="return confirm('Selesaikan check-out secara manual?');">
+                                <form method="post" action="<?= appUrl('admin/visit_action.php') ?>" class="inline-form" onsubmit="return confirm('Selesaikan check-out secara manual?');">
                                     <input type="hidden" name="action" value="checkout">
                                     <input type="hidden" name="id" value="<?= (int) $visit['id'] ?>">
                                     <button type="submit" class="btn btn-secondary btn-sm">Check-out</button>
                                 </form>
                             <?php endif; ?>
-                            <form method="post" action="/admin/visit_action.php" class="inline-form" onsubmit="return confirm('Hapus data kunjungan ini?');">
+                            <form method="post" action="<?= appUrl('admin/visit_action.php') ?>" class="inline-form" onsubmit="return confirm('Hapus data kunjungan ini?');">
                                 <input type="hidden" name="action" value="delete">
                                 <input type="hidden" name="id" value="<?= (int) $visit['id'] ?>">
                                 <button type="submit" class="btn btn-secondary btn-sm">Hapus</button>

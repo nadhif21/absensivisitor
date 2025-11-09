@@ -85,8 +85,7 @@ function currentUser(): ?array
 function requireAuth(): void
 {
     if (!currentUser()) {
-        header('Location: /login.php');
-        exit;
+        redirectTo('login.php');
     }
 }
 
@@ -99,8 +98,7 @@ function isAdmin(): bool
 function requireAdmin(): void
 {
     if (!isAdmin()) {
-        header('Location: /dashboard.php');
-        exit;
+        redirectTo('dashboard.php');
     }
 }
 
@@ -113,5 +111,3 @@ function logout(): void
     session_unset();
     session_destroy();
 }
-
-

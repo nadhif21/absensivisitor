@@ -22,8 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo = getPDO();
                 $stmt = $pdo->prepare('DELETE FROM buildings WHERE id = :id');
                 $stmt->execute(['id' => $id]);
-                header('Location: /admin/buildings.php?success=' . urlencode('Gedung berhasil dihapus.'));
-                exit;
+                redirectTo('admin/buildings.php?success=' . urlencode('Gedung berhasil dihapus.'));
             } catch (Throwable $throwable) {
                 $errorMessage = 'Terjadi kesalahan saat menghapus gedung.';
             }
@@ -60,8 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'radius'    => $radius,
                         'is_active' => $isActive ? 1 : 0,
                     ]);
-                    header('Location: /admin/buildings.php?success=' . urlencode('Gedung berhasil ditambahkan.'));
-                    exit;
+                    redirectTo('admin/buildings.php?success=' . urlencode('Gedung berhasil ditambahkan.'));
                 }
 
                 if ($action === 'update' && $id > 0) {
@@ -74,8 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'is_active' => $isActive ? 1 : 0,
                         'id'        => $id,
                     ]);
-                    header('Location: /admin/buildings.php?success=' . urlencode('Gedung berhasil diperbarui.'));
-                    exit;
+                    redirectTo('admin/buildings.php?success=' . urlencode('Gedung berhasil diperbarui.'));
                 }
             } catch (Throwable $throwable) {
                 $errors[] = 'Terjadi kesalahan saat memproses data gedung.';
@@ -104,7 +101,7 @@ include __DIR__ . '/../../includes/header.php';
         <div class="card-actions">
             <span class="badge">Total: <?= count($buildings) ?></span>
             <?php if ($buildingToEdit): ?>
-                <a href="/admin/buildings.php" class="btn btn-secondary">Tambah Gedung</a>
+                <a href="<?= appUrl('admin/buildings.php') ?>" class="btn btn-secondary">Tambah Gedung</a>
             <?php endif; ?>
         </div>
     </div>
@@ -173,48 +170,46 @@ include __DIR__ . '/../../includes/header.php';
     <div class="table-responsive">
         <table class="table">
             <thead>
-            <tr>
-                <th>Nama</th>
-                <th>Koordinat</th>
-                <th>Radius (m)</th>
-                <th>Status</th>
-                <th>Diperbarui</th>
-                <th>Aksi</th>
-            </tr>
+                <tr>
+                    <th>Nama</th>
+                    <th>Koordinat</th>
+                    <th>Radius (m)</th>
+                    <th>Status</th>
+                    <th>Diperbarui</th>
+                    <th>Aksi</th>
+                </tr>
             </thead>
             <tbody>
-            <?php if (!$buildings): ?>
-                <tr>
-                    <td colspan="6" class="empty-state">Belum ada data gedung.</td>
-                </tr>
-            <?php else: ?>
-                <?php foreach ($buildings as $building): ?>
+                <?php if (!$buildings): ?>
                     <tr>
-                        <td><?= htmlspecialchars($building['name']) ?></td>
-                        <td><?= $building['latitude'] ?>, <?= $building['longitude'] ?></td>
-                        <td><?= number_format((float) $building['radius_in_meters'], 2) ?></td>
-                        <td>
-                            <span class="badge <?= $building['is_active'] ? 'badge-success' : 'badge-danger' ?>">
-                                <?= $building['is_active'] ? 'Aktif' : 'Nonaktif' ?>
-                            </span>
-                        </td>
-                        <td><?= (new DateTime($building['updated_at']))->format('d M Y H:i') ?></td>
-                        <td class="table-actions">
-                            <a class="btn btn-secondary btn-sm" href="/admin/buildings.php?edit=<?= (int) $building['id'] ?>">Edit</a>
-                            <form method="post" action="/admin/buildings.php" class="inline-form" onsubmit="return confirm('Hapus data gedung ini?');">
-                                <input type="hidden" name="action" value="delete">
-                                <input type="hidden" name="id" value="<?= (int) $building['id'] ?>">
-                                <button type="submit" class="btn btn-secondary btn-sm">Hapus</button>
-                            </form>
-                        </td>
+                        <td colspan="6" class="empty-state">Belum ada data gedung.</td>
                     </tr>
-                <?php endforeach; ?>
-            <?php endif; ?>
+                <?php else: ?>
+                    <?php foreach ($buildings as $building): ?>
+                        <tr>
+                            <td><?= htmlspecialchars($building['name']) ?></td>
+                            <td><?= $building['latitude'] ?>, <?= $building['longitude'] ?></td>
+                            <td><?= number_format((float) $building['radius_in_meters'], 2) ?></td>
+                            <td>
+                                <span class="badge <?= $building['is_active'] ? 'badge-success' : 'badge-danger' ?>">
+                                    <?= $building['is_active'] ? 'Aktif' : 'Nonaktif' ?>
+                                </span>
+                            </td>
+                            <td><?= (new DateTime($building['updated_at']))->format('d M Y H:i') ?></td>
+                            <td class="table-actions">
+                                <a class="btn btn-secondary btn-sm" href="<?= appUrl('admin/buildings.php?edit=' . (int) $building['id']) ?>">Edit</a>
+                                <form method="post" action="<?= appUrl('admin/buildings.php') ?>" class="inline-form" onsubmit="return confirm('Hapus data gedung ini?');">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="id" value="<?= (int) $building['id'] ?>">
+                                    <button type="submit" class="btn btn-secondary btn-sm">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endif; ?>
             </tbody>
         </table>
     </div>
 </section>
 
 <?php include __DIR__ . '/../../includes/footer.php'; ?>
-
-

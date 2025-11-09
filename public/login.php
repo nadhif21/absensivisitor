@@ -6,8 +6,7 @@ require_once __DIR__ . '/../includes/auth.php';
 
 ensureSessionStarted();
 if (currentUser()) {
-    header('Location: /dashboard.php');
-    exit;
+    redirectTo('dashboard.php');
 }
 
 $errors = [];
@@ -28,8 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $authenticated = attemptLogin($email, $password);
 
         if ($authenticated) {
-            header('Location: /dashboard.php');
-            exit;
+            redirectTo('dashboard.php');
         }
 
         $errors[] = 'Email atau password salah.';
@@ -62,5 +60,3 @@ include __DIR__ . '/../includes/header.php';
         <button type="submit" class="btn btn-primary btn-full">Lanjutkan</button>
     </form>
 </section>
-
-

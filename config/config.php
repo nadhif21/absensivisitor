@@ -14,6 +14,113 @@ const DB_PASS = '';
 const DB_CHARSET = 'utf8mb4';
 
 /**
+ * Mengembalikan base path relatif terhadap document root untuk folder public aplikasi.
+ */
+function appBasePath(): string
+{
+    static $cachedBasePath = null;
+
+    if ($cachedBasePath !== null) {
+        return $cachedBasePath;
+    }
+
+    $publicDir = realpath(__DIR__ . '/../public');
+    $documentRoot = $_SERVER['DOCUMENT_ROOT'] ?? null;
+
+    if ($publicDir && $documentRoot) {
+        $normalizedPublicDir = rtrim(str_replace('\\', '/', $publicDir), '/');
+        $documentRootRealPath = realpath($documentRoot) ?: $documentRoot;
+        $normalizedDocumentRoot = rtrim(str_replace('\\', '/', $documentRootRealPath), '/');
+
+        if ($normalizedDocumentRoot !== '' && str_starts_with($normalizedPublicDir, $normalizedDocumentRoot)) {
+            $relative = substr($normalizedPublicDir, strlen($normalizedDocumentRoot));
+            if ($relative === false || $relative === '') {
+                $cachedBasePath = '';
+                return $cachedBasePath;
+            }
+
+            if ($relative[0] !== '/') {
+                $relative = '/' . $relative;
+            }
+
+            $cachedBasePath = $relative;
+            return $cachedBasePath;
+        }
+    }
+
+    $scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
+    $scriptDir = str_replace('\\', '/', rtrim(dirname($scriptName), '/'));
+    if ($scriptDir === '.' || $scriptDir === '/' || $scriptDir === '\\') {
+        $scriptDir = '';
+    }
+
+    $publicPosition = strpos($scriptDir, '/public');
+    if ($publicPosition !== false) {
+        $scriptDir = substr($scriptDir, 0, $publicPosition + strlen('/public'));
+    }
+
+    if ($scriptDir !== '' && $scriptDir[0] !== '/') {
+        $scriptDir = '/' . $scriptDir;
+    }
+
+    $cachedBasePath = $scriptDir;
+    return $cachedBasePath;
+}
+
+/**
+ * Menghasilkan URL relatif yang mempertimbangkan base path aplikasi.
+ */
+function appUrl(string $path = ''): string
+{
+    $normalizedPath = '/' . ltrim($path, '/');
+    $basePath = rtrim(appBasePath(), '/');
+
+    if ($basePath === '') {
+        return $normalizedPath;
+    }
+
+    return $basePath . $normalizedPath;
+}
+
+/**
+ * Menghasilkan URL untuk asset.
+ */
+function assetUrl(string $path = ''): string
+{
+    return appUrl('assets/' . ltrim($path, '/'));
+}
+
+/**
+ * Mendapatkan path permintaan saat ini relatif terhadap aplikasi.
+ */
+function currentAppPath(): string
+{
+    $requestUri = $_SERVER['REQUEST_URI'] ?? '/';
+    $path = parse_url($requestUri, PHP_URL_PATH) ?: '/';
+    $basePath = appBasePath();
+
+    if ($basePath !== '' && str_starts_with($path, $basePath)) {
+        $relativePath = substr($path, strlen($basePath));
+        if ($relativePath === false || $relativePath === '') {
+            return '/';
+        }
+
+        return $relativePath[0] === '/' ? $relativePath : '/' . $relativePath;
+    }
+
+    return $path ?: '/';
+}
+
+/**
+ * Melakukan redirect ke path tertentu dengan mempertimbangkan base path aplikasi.
+ */
+function redirectTo(string $path): void
+{
+    header('Location: ' . appUrl($path));
+    exit;
+}
+
+/**
  * Nilai default koordinat gedung dan radius absensi.
  * Dapat ditimpa melalui tabel settings.
  */
@@ -140,5 +247,3 @@ function getDefaultBuilding(): ?array
     $buildings = getBuildings(true);
     return $buildings[0] ?? null;
 }
-
-

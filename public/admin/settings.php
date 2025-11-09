@@ -52,7 +52,7 @@ include __DIR__ . '/../../includes/header.php';
         </div>
         <div class="card-actions">
             <span class="badge">Radius saat ini: <?= htmlspecialchars((string) $radius) ?> m</span>
-            <a href="/admin/index.php" class="btn btn-secondary">Kembali</a>
+            <a href="<?= appUrl('admin/index.php') ?>" class="btn btn-secondary">Kembali</a>
         </div>
     </div>
 </section>

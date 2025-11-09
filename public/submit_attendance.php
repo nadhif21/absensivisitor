@@ -7,8 +7,7 @@ require_once __DIR__ . '/../includes/visit.php';
 requireAuth();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: /dashboard.php');
-    exit;
+    redirectTo('dashboard.php');
 }
 
 $user = currentUser();
@@ -142,14 +141,12 @@ function handleCheckOut(array $user, float $latitude, float $longitude, int $che
 
 function redirectsWithError(string $message): void
 {
-    header('Location: /dashboard.php?error=' . urlencode($message));
-    exit;
+    redirectTo('dashboard.php?error=' . urlencode($message));
 }
 
 function redirectsWithSuccess(string $message): void
 {
-    header('Location: /dashboard.php?success=' . urlencode($message));
-    exit;
+    redirectTo('dashboard.php?success=' . urlencode($message));
 }
 
 function haversineDistance(float $latFrom, float $lonFrom, float $latTo, float $lonTo): float

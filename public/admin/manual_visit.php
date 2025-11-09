@@ -111,8 +111,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'device_id'           => $deviceId !== '' ? $deviceId : 'manual-entry',
             ]);
 
-            header('Location: /admin/index.php?success=' . urlencode('Kunjungan manual berhasil ditambahkan.'));
-            exit;
+            redirectTo('admin/index.php?success=' . urlencode('Kunjungan manual berhasil ditambahkan.'));
         } catch (PDOException $exception) {
             if ($exception->getCode() === '23000') {
                 $errors[] = 'Data kunjungan untuk tanggal tersebut sudah ada dengan pengguna atau perangkat yang sama.';
@@ -143,7 +142,7 @@ include __DIR__ . '/../../includes/header.php';
         </div>
         <div class="card-actions">
             <span class="badge">Gedung tersedia: <?= count($buildings) ?></span>
-            <a href="/admin/index.php" class="btn btn-secondary">Kembali</a>
+            <a href="<?= appUrl('admin/index.php') ?>" class="btn btn-secondary">Kembali</a>
         </div>
     </div>
 </section>
