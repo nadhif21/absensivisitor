@@ -12,11 +12,11 @@ if (currentUser()) {
 $errors = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = filter_input(INPUT_POST, 'email', FILTER_VALIDATE_EMAIL);
+$username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
 
-    if (!$email) {
-        $errors[] = 'Email tidak valid.';
+if ($username === '') {
+    $errors[] = 'Username wajib diisi.';
     }
 
     if (trim($password) === '') {
@@ -24,13 +24,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$errors) {
-        $authenticated = attemptLogin($email, $password);
+    $authenticated = attemptLogin($username, $password);
 
         if ($authenticated) {
             redirectTo('dashboard.php');
         }
 
-        $errors[] = 'Email atau password salah.';
+    $errors[] = 'Username atau password salah.';
     }
 }
 
@@ -53,8 +53,8 @@ include __DIR__ . '/../includes/header.php';
 
     <form method="post" class="form">
         <label class="form-field">
-            <span>Email</span>
-            <input type="email" name="email" placeholder="nama@perusahaan.com" required>
+            <span>Username</span>
+            <input type="text" name="username" placeholder="Username" required>
         </label>
         <label class="form-field">
             <span>Password</span>

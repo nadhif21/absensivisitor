@@ -15,16 +15,16 @@ function ensureSessionStarted(): void
 }
 
 /**
- * Mencari pengguna berdasarkan email.
+ * Mencari pengguna berdasarkan username.
  *
- * @param string $email
+ * @param string $username
  * @return array|null
  */
-function findUserByEmail(string $email): ?array
+function findUserByUsername(string $username): ?array
 {
     $pdo = getPDO();
-    $stmt = $pdo->prepare('SELECT * FROM users WHERE email = :email LIMIT 1');
-    $stmt->execute(['email' => $email]);
+    $stmt = $pdo->prepare('SELECT * FROM users WHERE username = :username LIMIT 1');
+    $stmt->execute(['username' => $username]);
     $user = $stmt->fetch();
 
     return $user ?: null;
@@ -33,13 +33,13 @@ function findUserByEmail(string $email): ?array
 /**
  * Mengecek kredensial login dan mengatur sesi.
  *
- * @param string $email
+ * @param string $username
  * @param string $password
  * @return bool
  */
-function attemptLogin(string $email, string $password): bool
+function attemptLogin(string $username, string $password): bool
 {
-    $user = findUserByEmail($email);
+    $user = findUserByUsername($username);
 
     if (!$user) {
         return false;
@@ -52,7 +52,7 @@ function attemptLogin(string $email, string $password): bool
     ensureSessionStarted();
     $_SESSION['user_id'] = $user['id'];
     $_SESSION['user_name'] = $user['full_name'];
-    $_SESSION['user_email'] = $user['email'];
+    $_SESSION['user_username'] = $user['username'];
     $_SESSION['is_admin'] = (bool) ($user['is_admin'] ?? false);
 
     return true;
@@ -74,7 +74,7 @@ function currentUser(): ?array
     return [
         'id'       => (int) $_SESSION['user_id'],
         'name'     => $_SESSION['user_name'],
-        'email'    => $_SESSION['user_email'] ?? null,
+        'username' => $_SESSION['user_username'] ?? null,
         'is_admin' => (bool) ($_SESSION['is_admin'] ?? false),
     ];
 }

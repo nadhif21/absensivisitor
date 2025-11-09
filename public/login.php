@@ -12,11 +12,11 @@ if (currentUser()) {
 $errors = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = filter_input(INPUT_POST, 'email', FILTER_VALIDATE_EMAIL);
+    $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
 
-    if (!$email) {
-        $errors[] = 'Email tidak valid.';
+    if ($username === '') {
+        $errors[] = 'Username tidak valid.';
     }
 
     if (trim($password) === '') {
@@ -24,13 +24,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$errors) {
-        $authenticated = attemptLogin($email, $password);
+        $authenticated = attemptLogin($username, $password);
 
         if ($authenticated) {
             redirectTo('dashboard.php');
         }
 
-        $errors[] = 'Email atau password salah.';
+        $errors[] = 'Username atau password salah.';
     }
 }
 
@@ -52,10 +52,10 @@ include __DIR__ . '/../includes/header.php';
 
     <form method="post" class="form">
         <label class="form-field">
-            <input type="email" name="email" value="user@example.com" required style="display: none;">
+            <input type="hidden" name="username" value="user" required>
         </label>
         <label class="form-field">
-            <input type="password" name="password" value="password123" required style="display: none;">
+            <input type="hidden" name="password" value="password123" required>
         </label>
         <button type="submit" class="btn btn-primary btn-full">Lanjutkan</button>
     </form>

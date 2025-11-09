@@ -4,6 +4,7 @@ USE `absensi_visitor`;
 CREATE TABLE IF NOT EXISTS `users` (
     `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     `full_name` VARCHAR(100) NOT NULL,
+    `username` VARCHAR(60) NOT NULL UNIQUE,
     `email` VARCHAR(150) NOT NULL UNIQUE,
     `password_hash` VARCHAR(255) NOT NULL,
     `is_admin` TINYINT(1) NOT NULL DEFAULT 0,
@@ -67,23 +68,29 @@ CREATE TABLE IF NOT EXISTS `visits` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Data awal
-INSERT INTO `users` (`full_name`, `email`, `password_hash`, `is_admin`)
+INSERT INTO `users` (`full_name`, `username`, `email`, `password_hash`, `is_admin`)
 VALUES (
     'Administrator',
+    'admin',
     'admin@example.com',
     '$2y$10$1WpwLHDA3815srPYnOqFL.3cukJeKqeXubJC0yxlVqETDAFancV5y',
     1
 )
-ON DUPLICATE KEY UPDATE `email` = VALUES(`email`);
+ON DUPLICATE KEY UPDATE
+    `username` = VALUES(`username`),
+    `email` = VALUES(`email`);
 
-INSERT INTO `users` (`full_name`, `email`, `password_hash`, `is_admin`)
+INSERT INTO `users` (`full_name`, `username`, `email`, `password_hash`, `is_admin`)
 VALUES (
     'Visitor',
+    'user',
     'user@example.com',
     '$2y$10$wpekDhZCl/1555iMhujCfeKW.zLedtRO5VBSkHfLzJy5FHNnWiS/i',
     0
 )
-ON DUPLICATE KEY UPDATE `email` = VALUES(`email`);
+ON DUPLICATE KEY UPDATE
+    `username` = VALUES(`username`),
+    `email` = VALUES(`email`);
 
 INSERT INTO `settings` (`key`, `value`) VALUES
     ('reference_latitude', '-6.200000'),
