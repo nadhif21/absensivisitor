@@ -14,7 +14,9 @@ $pdo = getPDO();
 $usersStmt = $pdo->query('SELECT id, full_name FROM users ORDER BY full_name ASC');
 $users = $usersStmt->fetchAll();
 
-$rooms = getRooms(false);
+$roomsGrouped = getRoomsGroupedByBuilding(false);
+
+$rooms = [];
 $buildings = getBuildings(false);
 
 $errors = [];
@@ -25,6 +27,7 @@ $npk = '';
 $unit = '';
 $purpose = '';
 $roomsSelected = [];
+$validRooms = [];
 $status = 'checked_in';
 $checkInAt = date('Y-m-d\TH:i');
 $checkOutAt = '';
@@ -82,6 +85,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Isi waktu check-out.';
     }
 
+    if ($building && $roomsNormalized) {
+        $validRooms = findRoomsByIds($roomsNormalized, (int) $building['id'], false);
+        if (count($validRooms) !== count($roomsNormalized)) {
+            $errors[] = 'Pilihan ruangan tidak valid untuk gedung yang dipilih.';
+        }
+    }
+
     if (!$errors) {
         try {
             createVisit([
@@ -91,7 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'npk'                 => $npk,
                 'unit'                => $unit,
                 'purpose'             => $purpose,
-                'rooms'               => $roomsNormalized,
+                'rooms'               => array_map(static fn ($room) => (int) $room['id'], $validRooms ?? []),
                 'status'              => $status,
                 'check_in_latitude'   => $checkInLatitude,
                 'check_in_longitude'  => $checkInLongitude,
@@ -117,6 +127,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+
+$defaultBuildingId = $buildings[0]['id'] ?? 0;
+if ($buildingId === 0 && $defaultBuildingId) {
+    $buildingId = (int) $defaultBuildingId;
+}
+
+$rooms = $buildingId > 0 ? ($roomsGrouped[$buildingId] ?? []) : [];
 
 include __DIR__ . '/../../includes/header.php';
 ?>
@@ -145,7 +162,21 @@ include __DIR__ . '/../../includes/header.php';
         </div>
     <?php endif; ?>
 
-    <form method="post" class="form manual-visit-form">
+    <form
+        method="post"
+        class="form manual-visit-form"
+        data-rooms-map='<?= htmlspecialchars(json_encode(array_map(static function (array $roomsGroup): array {
+            return array_map(static function (array $room): array {
+                return [
+                    'id'          => (int) $room['id'],
+                    'name'        => $room['name'],
+                    'description' => $room['description'] ?? '',
+                    'is_active'   => (bool) $room['is_active'],
+                ];
+            }, $roomsGroup);
+        }, $roomsGrouped), JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>'
+        data-selected-rooms='<?= htmlspecialchars(json_encode(array_map('intval', $roomsSelected)), ENT_QUOTES) ?>'
+    >
         <div class="form-grid">
             <label class="form-field">
                 <span>Pilih Pengguna</span>
@@ -189,12 +220,12 @@ include __DIR__ . '/../../includes/header.php';
                     </select>
                 <?php endif; ?>
             </label>
-            <div class="form-field full-width">
+            <div class="form-field full-width" data-rooms-wrapper>
                 <span>Ruangan</span>
-                <?php if (!$rooms): ?>
-                    <p class="empty-state">Belum ada data ruangan. Tambahkan ruangan terlebih dahulu.</p>
-                <?php else: ?>
-                    <div class="checkbox-list">
+                <div class="checkbox-list" data-rooms-container>
+                    <?php if (!$rooms): ?>
+                        <p class="empty-state">Belum ada data ruangan untuk gedung ini. Tambahkan ruangan terlebih dahulu.</p>
+                    <?php else: ?>
                         <?php foreach ($rooms as $room): ?>
                             <label class="checkbox-item">
                                 <input type="checkbox" name="rooms[]" value="<?= (int) $room['id'] ?>" <?= !empty($roomsSelected) && in_array((string) $room['id'], (array) $roomsSelected, true) ? 'checked' : '' ?>>
@@ -206,8 +237,8 @@ include __DIR__ . '/../../includes/header.php';
                                 </span>
                             </label>
                         <?php endforeach; ?>
-                    </div>
-                <?php endif; ?>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
 
@@ -260,6 +291,90 @@ include __DIR__ . '/../../includes/header.php';
         </div>
     </form>
 </section>
+
+<script>
+    (function () {
+        const form = document.querySelector('.manual-visit-form');
+        if (!form) return;
+
+        const roomsContainer = form.querySelector('[data-rooms-container]');
+        const buildingSelect = form.querySelector('select[name="building_id"]');
+        if (!roomsContainer || !buildingSelect) {
+            return;
+        }
+
+        let roomsMap = {};
+        let initialSelectedRooms = [];
+        try {
+            roomsMap = JSON.parse(form.dataset.roomsMap || '{}') || {};
+        } catch (error) {
+            roomsMap = {};
+        }
+
+        try {
+            initialSelectedRooms = JSON.parse(form.dataset.selectedRooms || '[]') || [];
+        } catch (error) {
+            initialSelectedRooms = [];
+        }
+
+        const emptyStateMessage = 'Belum ada data ruangan untuk gedung ini. Tambahkan ruangan terlebih dahulu.';
+
+        const renderRooms = (buildingId) => {
+            const previouslyChecked = Array.from(roomsContainer.querySelectorAll('input[name="rooms[]"]:checked')).map((input) => input.value);
+            const rooms = Array.isArray(roomsMap[String(buildingId)]) ? roomsMap[String(buildingId)] : [];
+            roomsContainer.innerHTML = '';
+
+            if (!rooms.length) {
+                const empty = document.createElement('p');
+                empty.className = 'empty-state';
+                empty.textContent = emptyStateMessage;
+                roomsContainer.appendChild(empty);
+                return;
+            }
+
+            rooms.forEach((room) => {
+                if (room.is_active === false) {
+                    return;
+                }
+                const label = document.createElement('label');
+                label.className = 'checkbox-item';
+
+                const input = document.createElement('input');
+                input.type = 'checkbox';
+                input.name = 'rooms[]';
+                input.value = String(room.id);
+                if (
+                    previouslyChecked.includes(String(room.id)) ||
+                    initialSelectedRooms.includes(Number(room.id))
+                ) {
+                    input.checked = true;
+                }
+
+                const span = document.createElement('span');
+                const strong = document.createElement('strong');
+                strong.textContent = room.name;
+                span.appendChild(strong);
+
+                if (room.description) {
+                    const small = document.createElement('small');
+                    small.textContent = room.description;
+                    span.appendChild(small);
+                }
+
+                label.appendChild(input);
+                label.appendChild(span);
+                roomsContainer.appendChild(label);
+            });
+        };
+
+        renderRooms(buildingSelect.value);
+        initialSelectedRooms = [];
+
+        buildingSelect.addEventListener('change', () => {
+            renderRooms(buildingSelect.value);
+        });
+    })();
+</script>
 
 <?php include __DIR__ . '/../../includes/footer.php'; ?>
 

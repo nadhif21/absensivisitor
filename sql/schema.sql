@@ -10,21 +10,6 @@ CREATE TABLE IF NOT EXISTS `users` (
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `rooms` (
-    `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    `name` VARCHAR(120) NOT NULL,
-    `description` VARCHAR(255) DEFAULT NULL,
-    `is_active` TINYINT(1) NOT NULL DEFAULT 1,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS `settings` (
-    `key` VARCHAR(100) NOT NULL PRIMARY KEY,
-    `value` TEXT NOT NULL,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 CREATE TABLE IF NOT EXISTS `buildings` (
     `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     `name` VARCHAR(150) NOT NULL UNIQUE,
@@ -33,6 +18,24 @@ CREATE TABLE IF NOT EXISTS `buildings` (
     `radius_in_meters` DECIMAL(10, 2) NOT NULL DEFAULT 1000,
     `is_active` TINYINT(1) NOT NULL DEFAULT 1,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `rooms` (
+    `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    `building_id` INT UNSIGNED NOT NULL,
+    `name` VARCHAR(120) NOT NULL,
+    `description` VARCHAR(255) DEFAULT NULL,
+    `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT `fk_rooms_building` FOREIGN KEY (`building_id`) REFERENCES `buildings`(`id`) ON DELETE CASCADE,
+    INDEX `idx_rooms_building_id` (`building_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `settings` (
+    `key` VARCHAR(100) NOT NULL PRIMARY KEY,
+    `value` TEXT NOT NULL,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -96,6 +99,17 @@ ON DUPLICATE KEY UPDATE
     `latitude` = VALUES(`latitude`),
     `longitude` = VALUES(`longitude`),
     `radius_in_meters` = VALUES(`radius_in_meters`);
+
+INSERT INTO `rooms` (`building_id`, `name`, `description`, `is_active`)
+VALUES
+    ((SELECT `id` FROM `buildings` WHERE `name` = 'Gedung Arsip Teknik' LIMIT 1), 'Ruang Arsip Teknik 1', 'Dokumen proyek teknik', 1),
+    ((SELECT `id` FROM `buildings` WHERE `name` = 'Gedung Arsip Teknik' LIMIT 1), 'Ruang Arsip Teknik 2', 'Dokumen maintenance', 1),
+    ((SELECT `id` FROM `buildings` WHERE `name` = 'Gedung Arsip Non Teknik' LIMIT 1), 'Ruang Arsip Umum', 'Surat-surat administrasi', 1),
+    ((SELECT `id` FROM `buildings` WHERE `name` = 'Gedung Arsip Non Teknik' LIMIT 1), 'Ruang Rapat', 'Digunakan untuk rapat tamu', 1)
+ON DUPLICATE KEY UPDATE
+    `building_id` = VALUES(`building_id`),
+    `description` = VALUES(`description`),
+    `is_active` = VALUES(`is_active`);
 
 
 

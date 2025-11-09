@@ -25,10 +25,10 @@ if ($user['is_admin']) {
     return;
 }
 
-$rooms = getRooms(true);
-$allRooms = getRooms(false);
+$rooms = [];
+$allRoomsForMap = getRooms(false);
 $roomMap = [];
-foreach ($allRooms as $roomItem) {
+foreach ($allRoomsForMap as $roomItem) {
     $roomMap[(int) $roomItem['id']] = $roomItem;
 }
 $buildings = getBuildings(true);
@@ -42,31 +42,39 @@ $hasOpenVisit = $openVisitToday !== null;
 $prefillNpk = '';
 $prefillUnit = '';
 $prefillPurpose = '';
-$selectedBuildingId = $defaultBuilding['id'] ?? null;
-if ($openVisits) {
+$requestedBuildingId = filter_input(INPUT_GET, 'building_id', FILTER_VALIDATE_INT, [
+    'options' => ['min_range' => 1],
+]);
+$selectedBuildingId = null;
+if ($requestedBuildingId) {
+    $selectedBuildingId = $requestedBuildingId;
+} elseif ($openVisits) {
     $selectedBuildingId = (int) $openVisits[0]['building_id'];
+} elseif ($defaultBuilding) {
+    $selectedBuildingId = (int) $defaultBuilding['id'];
 }
 $initialLatitude = $defaultBuilding['latitude'] ?? getReferenceLatitude();
 $initialLongitude = $defaultBuilding['longitude'] ?? getReferenceLongitude();
 $initialRadius = $defaultBuilding['radius_in_meters'] ?? getAllowedRadiusInMeters();
 
+$rooms = $selectedBuildingId ? getRooms(true, $selectedBuildingId) : [];
+
 $successMessage = filter_input(INPUT_GET, 'success', FILTER_SANITIZE_SPECIAL_CHARS);
 $errorMessage = filter_input(INPUT_GET, 'error', FILTER_SANITIZE_SPECIAL_CHARS);
 
+$initialNotificationMessage = '';
+$initialNotificationType = '';
+
+if ($successMessage) {
+    $initialNotificationMessage = $successMessage;
+    $initialNotificationType = 'success';
+} elseif ($errorMessage) {
+    $initialNotificationMessage = $errorMessage;
+    $initialNotificationType = 'danger';
+}
+
 include __DIR__ . '/../includes/header.php';
 ?>
-
-<?php if ($successMessage): ?>
-    <div class="alert alert-success">
-        <?= htmlspecialchars($successMessage) ?>
-    </div>
-<?php endif; ?>
-
-<?php if ($errorMessage): ?>
-    <div class="alert alert-error">
-        <?= htmlspecialchars($errorMessage) ?>
-    </div>
-<?php endif; ?>
 
 <section class="card card-hero">
     <h1 class="card-title">Halo, <?= htmlspecialchars($user['name']) ?></h1>
@@ -78,25 +86,6 @@ include __DIR__ . '/../includes/header.php';
         <?php endif; ?>
     </div>
 
-    <?php if ($todayVisit): ?>
-        <div class="status-card <?= $isCurrentlyCheckedIn ? 'status-active' : 'status-complete' ?>">
-            <div>
-                <strong>Status Hari Ini:</strong>
-                <span><?= $isCurrentlyCheckedIn ? 'Sedang Check-in' : 'Sudah Check-out' ?></span>
-            </div>
-            <div>
-                <strong>Check-in:</strong>
-                <span><?= (new DateTime($todayVisit['check_in_at']))->format('d M Y H:i') ?></span>
-            </div>
-            <?php if (!$isCurrentlyCheckedIn && $todayVisit['check_out_at']): ?>
-                <div>
-                    <strong>Check-out:</strong>
-                    <span><?= (new DateTime($todayVisit['check_out_at']))->format('d M Y H:i') ?></span>
-                </div>
-            <?php endif; ?>
-        </div>
-    <?php endif; ?>
-
     <div class="grid">
         <div class="grid-item">
             <div class="map-container">
@@ -105,27 +94,34 @@ include __DIR__ . '/../includes/header.php';
         </div>
         <div class="grid-item">
             <div class="card card-secondary">
-                <h2 class="card-title-sm">Detail Lokasi</h2>
                 <ul class="info-list">
                     <li>
-                        <span class="info-label">Gedung</span>
-                        <span class="info-value" id="reference-building-name"><?= $defaultBuilding ? htmlspecialchars($defaultBuilding['name']) : '-' ?></span>
+                        <span class="info-label" style="display: none">Gedung</span>
+                        <span class="info-value" id="reference-building-name" style="display: none"><?= $defaultBuilding ? htmlspecialchars($defaultBuilding['name']) : '-' ?></span>
                     </li>
                     <li>
-                        <span class="info-label">Koordinat Acuan</span>
-                        <span class="info-value" id="reference-coordinates"><?= $initialLatitude ?>, <?= $initialLongitude ?></span>
+                        <span class="info-label" style="display: none">Koordinat Acuan</span>
+                        <span class="info-value" id="reference-coordinates" style="display: none"><?= $initialLatitude ?>, <?= $initialLongitude ?></span>
                     </li>
                     <li>
-                        <span class="info-label">Radius Diizinkan</span>
-                        <span class="info-value" id="reference-radius"><?= $initialRadius ?> meter</span>
+                        <span class="info-label" style="display: none">Radius Diizinkan</span>
+                        <span class="info-value" id="reference-radius" style="display: none"><?= $initialRadius ?> meter</span>
                     </li>
                     <li>
-                        <span class="info-label">Koordinat Anda</span>
-                        <span class="info-value" id="current-coordinates">-</span>
+                        <span class="info-label" style="display: none">Koordinat Anda</span>
+                        <span class="info-value" id="current-coordinates" >-</span>
                     </li>
                     <li>
-                        <span class="info-label">Jarak ke Gedung</span>
-                        <span class="info-value" id="distance-info">Mengukur...</span>
+                        <span class="info-label" style="display: none">Jarak ke Gedung</span>
+                        <span class="info-value" id="distance-info" style="display: none">Mengukur...</span>
+                    </li>
+                    <li id="form-notification-wrapper" class="<?= $initialNotificationMessage === '' ? 'hidden' : '' ?>">
+                        <span
+                            class="form-notification <?= $initialNotificationMessage !== '' ? 'is-visible form-notification--' . $initialNotificationType : '' ?>"
+                            id="form-notification"
+                        >
+                            <?= htmlspecialchars($initialNotificationMessage) ?>
+                        </span>
                     </li>
                     <li>
                         <span class="info-label">Status</span>
@@ -141,6 +137,8 @@ include __DIR__ . '/../includes/header.php';
                     data-has-open="<?= $hasOpenVisit ? '1' : '0' ?>"
                     data-open-visits='<?= htmlspecialchars(json_encode($openVisits, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>'
                     data-buildings='<?= htmlspecialchars(json_encode($buildings, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>'
+                    data-success-message="<?= htmlspecialchars($successMessage ?? '', ENT_QUOTES) ?>"
+                    data-error-message="<?= htmlspecialchars($errorMessage ?? '', ENT_QUOTES) ?>"
                 >
                     <input type="hidden" name="latitude" id="latitude-field">
                     <input type="hidden" name="longitude" id="longitude-field">
@@ -159,7 +157,13 @@ include __DIR__ . '/../includes/header.php';
                             <?php if (!$buildings): ?>
                                 <p class="empty-state">Data gedung belum tersedia. Hubungi admin.</p>
                             <?php else: ?>
-                                <select name="building_id" id="building-select" data-required-input="1" required>
+                                <select
+                                    name="building_id"
+                                    id="building-select"
+                                    data-required-input="1"
+                                    required
+                                    onchange="window.location.href='<?= htmlspecialchars(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)) ?>?building_id=' + this.value;"
+                                >
                                     <?php foreach ($buildings as $building): ?>
                                         <option value="<?= (int) $building['id'] ?>" <?= $selectedBuildingId === (int) $building['id'] ? 'selected' : '' ?>>
                                             <?= htmlspecialchars($building['name']) ?>
@@ -195,9 +199,9 @@ include __DIR__ . '/../includes/header.php';
                             <span>Keperluan</span>
                             <textarea name="purpose" rows="2" placeholder="Tuliskan keperluan kunjungan" data-required-input="1" required><?= htmlspecialchars($prefillPurpose) ?></textarea>
                         </label>
-                        <div class="form-field" data-rooms-wrapper="1">
+                        <div class="form-field" data-rooms-wrapper>
                             <span>Ruangan yang dikunjungi</span>
-                            <div class="checkbox-list">
+                            <div class="checkbox-list" data-rooms-container>
                                 <?php if (!$rooms): ?>
                                     <p class="empty-state">Data ruangan belum tersedia. Hubungi admin.</p>
                                 <?php else: ?>

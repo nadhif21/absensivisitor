@@ -18,6 +18,47 @@ let referenceCircle;
 let currentReferenceLat = null;
 let currentReferenceLng = null;
 let currentAllowedRadius = null;
+let formNotificationHideTimer = null;
+let isFormReadOnly = false;
+
+function getSelectedRoomIds() {
+    if (!selectors.attendanceForm) {
+        return [];
+    }
+    return Array.from(selectors.attendanceForm.querySelectorAll('input[name="rooms[]"]:checked')).map((input) => Number(input.value));
+function showFormNotification(message, type = 'success') {
+    if (!message || !selectors.formNotification || !selectors.formNotificationWrapper) {
+        return;
+    }
+
+    const element = selectors.formNotification;
+    const wrapper = selectors.formNotificationWrapper;
+
+    wrapper.classList.remove('hidden');
+    element.textContent = message;
+    element.classList.remove('form-notification--success', 'form-notification--danger');
+
+    if (type === 'danger') {
+        element.classList.add('form-notification--danger');
+    } else {
+        element.classList.add('form-notification--success');
+    }
+
+    requestAnimationFrame(() => {
+        element.classList.add('is-visible');
+    });
+
+    if (formNotificationHideTimer) {
+        window.clearTimeout(formNotificationHideTimer);
+    }
+
+    formNotificationHideTimer = window.setTimeout(() => {
+        element.classList.remove('is-visible');
+        window.setTimeout(() => {
+            wrapper.classList.add('hidden');
+        }, 220);
+    }, 4000);
+}
 
 const referenceLat = Number.parseFloat(window.REFERENCE_LAT ?? window.REFERENCE_LATITUDE ?? -6.2);
 const referenceLng = Number.parseFloat(window.REFERENCE_LNG ?? window.REFERENCE_LONGITUDE ?? 106.816666);
@@ -48,6 +89,10 @@ function initMap() {
         referenceCoordinates: document.getElementById('reference-coordinates'),
         referenceBuildingName: document.getElementById('reference-building-name'),
         radiusInfo: document.getElementById('reference-radius'),
+        formNotificationWrapper: document.getElementById('form-notification-wrapper'),
+        formNotification: document.getElementById('form-notification'),
+        roomsWrapper: attendanceForm.querySelector('[data-rooms-wrapper]'),
+        roomsContainer: attendanceForm.querySelector('[data-rooms-container]') ?? attendanceForm.querySelector('[data-rooms-wrapper] .checkbox-list'),
         attendanceButton,
         attendanceForm,
         typeField: document.getElementById('attendance-type'),
@@ -72,6 +117,9 @@ function initMap() {
         console.warn('Gagal membaca data kunjungan terbuka.', error);
         openVisits = [];
     }
+    if (selectors.roomsWrapper) {
+        selectors.roomsWrapper.dataset.currentBuilding = '';
+    }
     try {
         buildingsData = attendanceForm.dataset.buildings ? JSON.parse(attendanceForm.dataset.buildings) : [];
         if (buildingsData.length > 0) {
@@ -81,6 +129,34 @@ function initMap() {
         console.warn('Gagal membaca data gedung.', error);
         buildingsData = [];
     }
+
+    try {
+        roomsList = [];
+        roomsByBuilding = {};
+        const parsedRooms = attendanceForm.dataset.roomsList ? JSON.parse(attendanceForm.dataset.roomsList) : [];
+        if (Array.isArray(parsedRooms)) {
+            roomsList = parsedRooms.map((room) => ({
+                id: Number(room.id),
+                building_id: String(room.building_id ?? room.buildingId ?? room.building),
+                name: room.name ?? '',
+                description: room.description ?? '',
+                is_active: room.is_active ?? room.isActive ?? true,
+            }));
+            roomsList.forEach((room) => {
+                const key = String(room.building_id);
+                if (!roomsByBuilding[key]) {
+                    roomsByBuilding[key] = [];
+                }
+                roomsByBuilding[key].push(room);
+            });
+        }
+    } catch (error) {
+        console.warn('Gagal membaca data ruangan per gedung.', error);
+        roomsList = [];
+        roomsByBuilding = {};
+    }
+
+    const initialSelectedRooms = getSelectedRoomIds();
 
     ensureDeviceId();
     bindFormValidationEvents();
@@ -125,13 +201,6 @@ function initMap() {
         });
     }
 
-    if (selectors.buildingSelect) {
-        selectors.buildingSelect.addEventListener('change', () => {
-            setCurrentBuilding(selectors.buildingSelect.value);
-            refreshSubmissionState();
-        });
-    }
-
     if (selectors.typeField) {
         selectors.typeField.addEventListener('change', () => {
             nextAction = selectors.typeField.value;
@@ -155,15 +224,23 @@ function initMap() {
         });
     }
 
-    if (selectors.buildingSelect) {
-        const initialBuildingId = selectors.buildingSelect.value || defaultBuildingId;
-        if (initialBuildingId) {
-            setCurrentBuilding(initialBuildingId);
-        }
+    const initialBuildingId = selectors.buildingSelect ? selectors.buildingSelect.value : defaultBuildingId;
+    if (initialBuildingId) {
+        setCurrentBuilding(initialBuildingId, initialSelectedRooms);
     }
 
     configureMode(nextAction);
     refreshSubmissionState();
+    const successMessage = attendanceForm.dataset.successMessage;
+    const errorMessage = attendanceForm.dataset.errorMessage;
+
+    if (successMessage) {
+        showFormNotification(successMessage, 'success');
+        attendanceForm.dataset.successMessage = '';
+    } else if (errorMessage) {
+        showFormNotification(errorMessage, 'danger');
+        attendanceForm.dataset.errorMessage = '';
+    }
 }
 
 function handlePositionSuccess(position) {
@@ -399,7 +476,7 @@ function configureMode(action) {
             }
         }
         if (!selectors.checkoutSelect || selectors.checkoutSelect.value === '') {
-            setCurrentBuilding(defaultBuildingId);
+            setCurrentBuilding(defaultBuildingId, []);
         }
     } else {
         if (selectors.checkoutWrapper) {
@@ -414,6 +491,7 @@ function configureMode(action) {
 }
 
 function setFormReadOnly(isReadOnly) {
+    isFormReadOnly = isReadOnly;
     const textInputs = selectors.attendanceForm.querySelectorAll('[data-required-input]');
     textInputs.forEach((input) => {
         input.readOnly = isReadOnly && input.tagName === 'INPUT';
@@ -445,15 +523,16 @@ function applyVisitDataToForm(visit) {
     if (unitInput) unitInput.value = visit.unit ?? '';
     if (purposeInput) purposeInput.value = visit.purpose ?? '';
 
-    const checkboxes = selectors.attendanceForm.querySelectorAll('input[name="rooms[]"]');
     const rooms = Array.isArray(visit.rooms) ? visit.rooms.map((id) => Number(id)) : [];
+
+    if (selectors.buildingSelect && visit.building_id) {
+        setCurrentBuilding(visit.building_id, rooms);
+    }
+
+    const checkboxes = selectors.attendanceForm.querySelectorAll('input[name="rooms[]"]');
     checkboxes.forEach((checkbox) => {
         checkbox.checked = rooms.includes(Number(checkbox.value));
     });
-
-    if (selectors.buildingSelect && visit.building_id) {
-        setCurrentBuilding(visit.building_id);
-    }
 }
 
 function clearVisitData(resetValues = true) {
@@ -481,12 +560,12 @@ function clearVisitData(resetValues = true) {
     if (selectors.buildingSelect && !selectors.buildingSelect.disabled) {
         const buildingId = selectors.buildingSelect.value || defaultBuildingId;
         if (buildingId) {
-            setCurrentBuilding(buildingId);
+            setCurrentBuilding(buildingId, []);
         }
     }
 }
 
-function setCurrentBuilding(buildingId) {
+function setCurrentBuilding(buildingId, selectedRooms = []) {
     if (!buildingId) {
         buildingId = defaultBuildingId;
     }
@@ -519,6 +598,12 @@ function setCurrentBuilding(buildingId) {
 
     updateReferenceDisplay();
     updateMapReference();
+    renderRooms(building.id, selectedRooms);
+    if (selectors.roomsWrapper) {
+        selectors.roomsWrapper.dataset.currentBuilding = String(building.id);
+    }
+}
+
 }
 
 function updateReferenceDisplay() {
